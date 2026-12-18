@@ -1,0 +1,317 @@
+---
+title: "Personal Visualization Journey"
+---
+
+## Acknowledgements
+
+I used [Sam Shanny-Csik's documentation](https://github.com/samanthacsik/strava-dashboard/wiki/Creating-a-Strava-API-Application-&-authentication) for getting API access and used much of her data cleaning pipeline for wrangling the data.
+
+Below the visualization, scroll down to see the code for the data wrangling and visualization. All code is automatically hidden; click the drop-down on each code chunk to see the code.
+
+![](../figures/pvj_revised_2.png){width=50%  fig-align="center"}
+
+## Data Wrangling 
+
+```{r}
+# load libraries
+library(rStrava)
+library(tidyverse)
+library(hms)
+library(janitor)
+library(waffle)
+library(ggtext)
+library(showtext)
+```
+
+```{r}
+#| eval: false
+
+# authenticate account and create token
+my_token <- httr::config(token = strava_oauth(app_name, app_client_id, app_secret,
+                                              app_scope = "activity:read_all"))
+```
+
+```{r}
+#| eval: false
+
+
+# get all activities
+my_activities <- get_activity_list(stoken = my_token)
+
+# convert lists of activities into data frame
+activities_df <- compile_activities(my_activities)
+```
+
+```{r}
+#| eval: false
+
+
+# save copy of raw activities data as csv
+# write_csv(activities_df, "../data/raw/strava_activities_raw.csv") # comment out so I don't accidentally run/overwrite
+```
+
+```{r}
+#| eval: false
+
+
+activities_df |> 
+  mutate(start_datetime = as_datetime(start_date), # works
+         start_date = date(start_datetime), # works; replaces original start_date; now as date var instead of chr
+         start_year = year(start_datetime), # works
+         start_month = month(start_datetime), # works
+         start_day = day(start_datetime), # works
+         start_time = as_hms(start_datetime)) # works
+```
+
+```{r}
+#| eval: false
+
+
+# preliminary cleaning
+clean_activities <- activities_df %>%
+  
+  # rename variables
+  rename(start_lat = start_latlng1,
+         start_long = start_latlng2,
+         end_lat = end_latlng1,
+         end_long = end_latlng2,
+         avg_speed = average_speed,
+         max_elev = elev_high,
+         min_elev = elev_low,
+         total_elev_gain = total_elevation_gain) %>%
+  
+  # convert pr_count var to numerics
+  mutate(pr_count = as.numeric(pr_count),
+         
+         # parse dates
+         # UTC 0 version
+         start_datetime = as_datetime(start_date), 
+         start_date = date(start_datetime),
+         start_year = year(start_datetime), 
+         start_month = month(start_datetime),
+         start_day = day(start_datetime),
+         start_time = hms::as_hms(start_datetime),
+         
+         # local version
+         start_datetime_local = as_datetime(start_date_local),
+         start_date_local = date(start_datetime_local),
+         start_year_local = year(start_datetime_local), 
+         start_month_local = month(start_datetime_local),
+         start_day_local = day(start_datetime_local),
+         start_time_local = hms::as_hms(start_datetime_local),
+         
+         # rename some of the sport types
+         sport_type = str_replace(sport_type, "AlpineSki", "Alpine Ski"),
+         sport_type = str_replace(sport_type, "HighIntensityIntervalTraining", "HIIT"),
+         sport_type = str_replace(sport_type, "NordicSki", "Nordic Ski"),
+         sport_type = str_replace(sport_type, "Ride", "Bike"),
+         sport_type = str_replace(sport_type, "RockClimbing", "Rock Climbing"),
+         sport_type = str_replace(sport_type, "RollerSki", "Rollerski"),
+         sport_type = str_replace(sport_type, "StairStepper", "Stair Stepper"),
+         sport_type = str_replace(sport_type, "WeightTraining", "Weight Training"),
+         
+         # and types
+         type = str_replace(type, "AlpineSki", "Alpine Ski"),
+         type = str_replace(type, "HighIntensityIntervalTraining", "HIIT"),
+         type = str_replace(type, "NordicSki", "Nordic Ski"),
+         type = str_replace(type, "Ride", "Bike"),
+         type = str_replace(type, "RockClimbing", "Rock Climbing"),
+         type = str_replace(type, "RollerSki", "Rollerski"),
+         type = str_replace(type, "StairStepper", "Stair Stepper"),
+         type = str_replace(type, "WeightTraining", "Weight Training")) %>%
+  
+  select(!c(contains("heart"), photo_count, average_cadence, trainer, 
+            has_kudoed, from_accepted_tag, flagged, commute, resource_state,
+            athlete.resource_state, athlete.id_str, upload_id_str, workout_type,
+            type, tags, suffer_score, id_str, device_name))
+```
+
+```{r}
+#| eval: false
+
+
+# more datetime cleaning, converting units, changing to factors
+clean_activities <- clean_activities %>%
+  
+  # convert to imperial (mph, miles, feet, etc)
+  mutate(avg_speed = round((avg_speed * 0.621371), 2),
+         distance = round((distance * 0.621371), 2),
+         max_elev = round((max_elev * 3.281), 2),
+         min_elev = round((min_elev * 3.281), 2),
+         total_elev_gain = round((total_elev_gain * 3.281), 2),
+         
+         # create lubridate periods from seconds
+         elapsed_time = (seconds_to_period(elapsed_time)),
+         moving_time = seconds_to_period(moving_time)) |> 
+  
+  # convert certain vars to factors
+  mutate(across(.cols = c("manual", "private", "sport_type", "visibility"),
+                .fns = fct)) %>%
+  
+  # clean column names
+  clean_names() |> 
+
+  # rearrange columns
+  relocate(start_datetime:start_time_local, .after = start_date_local) |> 
+  relocate(start_date, .after = start_datetime) |> 
+  relocate(start_date_local, .after = start_datetime_local)
+```
+
+```{r}
+#| eval: false
+
+
+# save clean activities data as a csv
+# write_csv(clean_activities, "../data/processed/strava_activities_clean.csv") # comment out so I don't accidentally run/overwrite
+```
+
+```{r}
+#| eval: false
+
+
+# filter for dec, jan, feb dates (start_month_local in 12, 1, 2)
+# filter activities (nordic ski, hike, run, bike, rollerski)
+winter_activities <- clean_activities |> 
+  filter(start_date_local >= "2022-12-01",
+         start_month_local %in% c(12, 1, 2),
+         sport_type %in% c("Nordic Ski", "Run", "Hike", "Bike", "Rollerski", "Workout")) |> 
+  mutate(season = case_when(
+    start_date_local >= "2022-12-01" & start_date_local <= "2023-02-28" ~ "2022-23",
+    start_date_local >= "2023-12-01" & start_date_local <= "2024-02-29" ~ "2023-24",
+    start_date_local >= "2024-12-01" & start_date_local <= "2025-02-28" ~ "2024-25",
+    start_date_local >= "2025-12-01" & start_date_local <= "2026-02-28" ~ "2025-26"
+  ))
+
+# remove all indoor track runs with MPA Nordic (not representative of running as substitute for skiing)
+winter_activities <- winter_activities |> 
+  filter(!id %in% c("8529193022", "13380994272", "10420164122", "10420163913", "10420163742", "10382256219", "10372063849", "10354871721", "10339037942", "8634136207", "8498202311", "8486929949", "8415106305")) 
+
+# manually check names and sport type to make sure skis aren't misclassified as workouts or runs
+# relocate name next to sport_type to make this easier
+winter_activities <- winter_activities |> 
+  relocate(sport_type, .after = name)
+
+# Fun Friday: 10604356674 - currently workout; make it into a run
+# MPA Nordic: 17024409150 - currently workout; make it into a ski
+winter_activities <- winter_activities |> 
+  mutate(sport_type = replace_when(sport_type, id == "10604356674" ~ "Run",
+                                   id == "17024409150" ~ "Nordic Ski")) |> 
+  filter(!sport_type == "Workout", # filter out workouts now that all activities are correctly classified 
+         !name == "Testing out the air quality monitor for GIS") # filter out non-workout activity
+
+# create abbreviated month name variable ()
+winter_activities <- winter_activities |> 
+  mutate(month = month(start_date_local, label = TRUE, abbr = TRUE),
+         month = fct_relevel(month, "Dec", after = 0)) # manually relevel months
+```
+
+```{r}
+#| eval: false
+
+
+# create dataset with all years
+winter_all <- winter_activities |> 
+  count(season, month, sport_type)
+
+winter_all <- winter_all %>% 
+  group_by(season, month) %>% 
+  mutate(proportion = n / sum(n),
+         percent = round(proportion * 100, 0)) %>% 
+  ungroup()
+
+# write_csv(as_tibble(winter_all), "../data/processed/winter_sports.csv")
+```
+
+## Data Visualization
+
+```{r}
+# read in data
+winter_props <- read_csv("../data/processed/winter_sports.csv")
+
+winter_props <- winter_props %>% 
+  mutate(month = factor(month, levels = c("Dec", "Jan", "Feb"))) # manually relevel months
+```
+
+```{r}
+# add fonts
+font_add_google("Outfit")
+font_add_google("Cabin") # borrowed from https://r-graph-gallery.com/web-waffle-for-time-evolution.html
+showtext_auto()
+```
+
+```{r}
+showtext::showtext_opts(dpi = 300)
+
+title <- "Monthly Proportions of my Different Winter Activities"
+
+sub <- "<b><span style='color:#8FA8C4;'>Nordic skiing</span></b> is my preferred winter exercise. But in 2023–24, low<br>snow forced a shift toward <b><span style='color:#8e949f;'>running,</span></b> <b><span style='color:#D1B488;'>biking,</span></b> <b><span style='color:#a77653;'>hiking,</span></b> and <b><span style='color:#603920;'>roller skiing.</span></b>"
+
+caption <- "Each month contains 100 cells. The count of each activity type represents the proportion.<br>Created by Sophia Spisak on 11/16/26, based on personal workout data collected using Strava API."
+
+waffle_all <- ggplot(winter_props, aes(fill = sport_type, values = percent)) +
+  geom_waffle(color = "white", size = 0.18, n_rows = 10, flip = TRUE) +
+  facet_grid(rows = vars(season), cols = vars(month), switch = "both") +
+  scale_x_discrete() +
+  scale_fill_manual(values = c("#b38462", "#E3C291", "#aac9ec", "#603920", "#8e949f")) +
+  coord_equal() +
+  theme_minimal() +
+  labs(
+    title = title,
+    subtitle = sub,
+    caption = caption
+  ) +
+  theme(
+    plot.title.position = "plot",
+    plot.caption.position = "plot",
+    plot.title = element_text(
+      family = "Outfit",
+      face = "bold",
+      size = 8.7,
+      margin = margin(b = 4),
+      hjust = 0
+    ),
+    plot.subtitle = element_markdown(
+      lineheight = 1.25,
+      family = "Cabin",
+      size = 7.5,
+      margin = margin(b = 5),
+      hjust = 0
+    ),
+    plot.caption = element_markdown(
+      lineheight = 1.2,
+      family = "Cabin",
+      size = 5.35,
+      margin = margin(t = 2),
+      hjust = 0
+    ),
+    plot.margin = margin(t = 2, r = 8, b = 2, l = 8),
+    panel.spacing.x = unit(0.0025, "native"),
+    panel.spacing.y = unit(0.005, "native"),
+    panel.background = element_blank(),
+    panel.grid = element_blank(),
+    strip.background = element_blank(),
+    strip.text.y = element_text(
+      angle = 90,
+      color = "black",
+      vjust = 0.5,
+      family = "Cabin",
+      size = 7,
+      margin = margin(r = 2)
+    ),
+    strip.text.x = element_text(
+      family = "Cabin",
+      size = 7,
+      margin = margin(t = 2, b = 6)
+    ),
+    axis.title = element_blank(),
+    axis.ticks = element_blank(),
+    axis.text = element_blank(),
+    legend.position = "none"
+  )
+
+# ggsave("../figures/pvj_revised_2.png", waffle_all, width = 3.3, height = 5.2, dpi = 300, bg = "white")
+```
+
+## Resources:
+
+- https://www.r-bloggers.com/2018/11/adding-different-annotation-to-each-facet-in-ggplot/
