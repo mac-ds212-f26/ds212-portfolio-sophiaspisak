@@ -1,0 +1,156 @@
+---
+title: "Northfield Strava Heatmap"
+format: html
+---
+
+This visualization is inspired by a [Strava route heatmap created by Sam Shanny-Csik.](https://github.com/samanthacsik/strava-dashboard) I followed her script for creating the leaflet map - it's noted in that chunk's comment.
+
+I was a student at Carleton College during my freshman year of college. Carleton is located in Northfield, Minnesota, which has great biking/rollerskiing and walking infrastructure. The heatmap (scroll below the code chunks) shows all activities and routes I completed for walking, biking, and running/walking/hiking during my time at Carleton.
+
+```{r}
+# load libraries
+ library(tidyverse)
+library(lubridate)
+library(hms)
+library(leaflet)
+library(googleway)
+```
+
+```{r}
+strava <- read_csv("../data/raw/strava_activities_raw.csv")
+```
+
+
+```{r}
+# Cleaning data for leaflet: rename, convert, select, and drop NAs to get only moving activities (my code)
+strava_nthfld <- strava %>%
+  rename(start_lat = start_latlng1,
+         start_long = start_latlng2,
+         end_lat = end_latlng1,
+         end_long = end_latlng2,
+         avg_speed = average_speed,
+         max_elev = elev_high,
+         min_elev = elev_low,
+         total_elev_gain = total_elevation_gain) %>%
+  
+  mutate(upload_id = as.numeric(upload_id),
+         pr_count = as.numeric(pr_count),
+         athlete.id = as.numeric(athlete.id),
+         id = as.numeric(id),
+         
+         start_datetime = as_datetime(start_date), # yes
+         start_datetime_local = as_datetime(start_date_local), # yes
+         start_datetime_localSplit = start_datetime_local, # NO
+         start_date = date(start_date_local), # yes
+         
+         sport_type = str_replace(sport_type, "AlpineSki", "Alpine Ski"),
+         sport_type = str_replace(sport_type, "NordicSki", "Nordic Ski"),
+         sport_type = str_replace(sport_type, "RollerSki", "Rollerski"),
+         sport_type = str_replace(sport_type, "Ride", "Bike"),
+         type = str_replace(type, "AlpineSki", "Alpine Ski"),
+         type = str_replace(type, "NordicSki", "Nordic Ski"),
+         type = str_replace(type, "RollerSki", "Rollerski"),
+         type = str_replace(type, "Ride", "Bike")) %>%
+  
+  separate(start_datetime_localSplit, c("Delete", "start_time_local"), sep = " ") %>%
+  mutate(start_time_local = parse_hms(start_time_local),) %>%
+  
+  filter(sport_type != "Workout") %>%
+  
+  select(!c(contains("heart"), contains("photo"), average_cadence, trainer, private,
+            has_kudoed, from_accepted_tag, flagged, commute, resource_state,
+            athlete.resource_state, from_accepted_tag, manual, workout_type, Delete, 
+            start_datetime, timezone, utc_offset)) %>%
+  
+  drop_na(start_lat)
+
+head(strava_nthfld)
+```
+
+```{r}
+# More datetime cleaning, converting units, changing to factors
+# Select only Northfield activities
+strava_nthfld <- strava_nthfld %>%
+  
+  rename(start_datetime = start_datetime_local,
+         start_time = start_time_local) %>%
+  
+  mutate(avg_speed = round((avg_speed * 0.621371), 2),
+         distance = round((distance * 0.621371), 2),
+         max_elev = round((max_elev * 3.281), 2),
+         min_elev = round((min_elev * 3.281), 2),
+         total_elev_gain = round((total_elev_gain * 3.281), 2),
+         elapsed_time = (seconds_to_period(elapsed_time)),
+         moving_time = seconds_to_period(moving_time),
+         start_date = as.Date(start_date)) %>% # should have 33 variables total after reordering
+  
+  mutate_at(c("visibility", "sport_type", "type", 
+               "athlete.id", "upload_id_str"), 
+            factor) %>%
+  
+  select(name, sport_type, type, visibility, start_datetime, 
+         start_date, start_time, elapsed_time, moving_time, distance,
+         avg_speed, max_speed, min_elev, max_elev, total_elev_gain,
+         start_lat, start_long, end_lat, end_long, athlete_count, achievement_count, 
+         pr_count, kudos_count, comment_count, map.id, map.resource_state, 
+         map.summary_polyline, athlete.id, external_id, id, upload_id, upload_id_str) %>%
+
+  filter(start_date <= "2024-06-01",
+         start_date >= "2023-09-05",
+         start_lat >= 44.422663,
+         start_lat <= 44.485821,
+         start_long <= -93.080180,
+         start_long >= -93.211136)
+```
+
+```{r}
+# double check output is as expected; type and sport_type should be the same
+strava_nthfld %>%
+  count(type)
+
+strava_nthfld %>%
+  count(sport_type)
+```
+
+
+```{r}
+# create basic leaflet map
+basic_map <- leaflet() %>%
+  addProviderTiles(providers$Esri.WorldGrayCanvas) %>%
+  setView(lat = 44.454366, lng = -93.161072, zoom = 13)
+
+# add activity data to map - mostly from Sam's tutorial
+unique_activity_ids <- unique(strava_nthfld$id)
+
+for (i in unique_activity_ids) {
+  
+  activity <- filter(strava_nthfld, id == i)
+  
+  coords <- googleway::decode_pl(activity$map.summary_polyline)
+  
+  if(activity$sport_type %in% c("Alpine Ski", "Nordic Ski")) {
+    basic_map <- addPolylines(basic_map, lng = coords$lon, lat = coords$lat,
+                              color = "#cc79a7", opacity = 0.7, weight = 2)
+  } else if (activity$sport_type %in% c("Hike", "Walk", "Run")) {
+    basic_map <- addPolylines(basic_map, lng = coords$lon, lat = coords$lat,
+                              color = "#009e73", opacity = 0.3, weight = 2)
+  } else if (activity$sport_type %in% c("Bike", "Rollerski")) {
+    basic_map <- addPolylines(basic_map, lng = coords$lon, lat = coords$lat,
+                              color = "#e69f00", opacity = 0.3, weight = 2) 
+  }
+  
+}
+
+# add legend 
+basic_map <- basic_map %>%
+  addLegend(colors = c("#cc79a7","#009e73", "#e69f00"),
+            labels = c("Ski", "Run/Walk/Hike", "Roll"),
+            position = "bottomleft")
+
+basic_map
+```
+
+```{r}
+# save the map
+#saveWidget(basic_map, file = 'basic_heatmap_nthfld.html')
+```
