@@ -672,8 +672,8 @@ cookieconsent.run({
 <div class="cell">
 <details class="code-fold"><summary>Code</summary><div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1"></a><span class="fu">str_view</span>(string1, <span class="at">html =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details><div class="cell-output-display">
-<div class="str_view html-widget html-fill-item" id="htmlwidget-9f5d641c60dce72c0a62" style="width:960px;height:100%;"></div>
-<script type="application/json" data-for="htmlwidget-9f5d641c60dce72c0a62">{"x":{"html":"<ul>\n  <li><pre>Record temp:<span class='special'>\t<\/span>102<\/pre><\/li>\n<\/ul>"},"evals":[],"jsHooks":[]}</script>
+<div class="str_view html-widget html-fill-item" id="htmlwidget-07a6a78a33bb48b4d67e" style="width:960px;height:100%;"></div>
+<script type="application/json" data-for="htmlwidget-07a6a78a33bb48b4d67e">{"x":{"html":"<ul>\n  <li><pre>Record temp:<span class='special'>\t<\/span>102<\/pre><\/li>\n<\/ul>"},"evals":[],"jsHooks":[]}</script>
 </div>
 </div>
 </section><section id="combine" class="level3"><h3 class="anchored" data-anchor-id="combine">Combine</h3>
@@ -850,32 +850,32 @@ cookieconsent.run({
 <span id="cb60-2"><a href="#cb60-2"></a><span class="fu">data</span>(fruit)</span>
 <span id="cb60-3"><a href="#cb60-3"></a><span class="fu">sample</span>(fruit, <span class="dv">10</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details><div class="cell-output cell-output-stdout">
-<pre><code> [1] "mango"        "blood orange" "clementine"   "jujube"       "honeydew"    
- [6] "jambul"       "rock melon"   "banana"       "bilberry"     "mandarine"   </code></pre>
+<pre><code> [1] "apple"        "currant"      "avocado"      "clementine"   "cherimoya"   
+ [6] "lychee"       "peach"        "nectarine"    "cloudberry"   "passionfruit"</code></pre>
 </div>
 </div>
 <div class="cell">
 <details class="code-fold"><summary>Code</summary><div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href="#cb62-1"></a><span class="fu">data</span>(words)</span>
 <span id="cb62-2"><a href="#cb62-2"></a><span class="fu">sample</span>(words, <span class="dv">10</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details><div class="cell-output cell-output-stdout">
-<pre><code> [1] "true"  "bed"   "sure"  "step"  "when"  "soon"  "force" "chap"  "major"
-[10] "water"</code></pre>
+<pre><code> [1] "council"    "cost"       "save"       "cook"       "hall"      
+ [6] "non"        "television" "minus"      "forget"     "wait"      </code></pre>
 </div>
 </div>
 <div class="cell">
 <details class="code-fold"><summary>Code</summary><div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a href="#cb64-1"></a><span class="fu">data</span>(sentences)</span>
 <span id="cb64-2"><a href="#cb64-2"></a><span class="fu">sample</span>(sentences, <span class="dv">10</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details><div class="cell-output cell-output-stdout">
-<pre><code> [1] "A smatter of French is worse than none."     
- [2] "Hop over the fence and plunge in."           
- [3] "A white silk jacket goes with any shoes."    
- [4] "The wide road shimmered in the hot sun."     
- [5] "The pipe began to rust while new."           
- [6] "A saw is a tool used for making boards."     
- [7] "It caught its hind paw in a rusty trap."     
- [8] "The petals fall with the next puff of wind." 
- [9] "She was waiting at my front lawn."           
-[10] "The peace league met to discuss their plans."</code></pre>
+<pre><code> [1] "Live wires should be kept covered."           
+ [2] "The hinge on the door creaked with old age."  
+ [3] "Split the log with a quick, sharp blow."      
+ [4] "No doubt about the way the wind blows."       
+ [5] "Sweet words work better than fierce."         
+ [6] "The box is held by a bright red snapper."     
+ [7] "It is late morning on the old wall clock."    
+ [8] "The plant grew large and green in the window."
+ [9] "Jerk the cord, and out tumbles the gold."     
+[10] "She saw a cat in the neighbor's house."       </code></pre>
 </div>
 </div>
 <p>We can use <code>str_view()</code> with the <code>pattern</code> argument to see what parts of a string match the regex supplied in the <code>pattern</code> argument. (Matches are enclosed in <code>&lt;&gt;</code>.)</p>
@@ -1069,7 +1069,7 @@ cookieconsent.run({
   ..   letterId = col_double(),
   ..   question_only = col_character()
   .. )
- - attr(*, "problems")=&lt;pointer: 0x156fbd610&gt; </code></pre>
+ - attr(*, "problems")=&lt;pointer: 0x13bee7600&gt; </code></pre>
 </div>
 </div>
 <p>Take a couple minutes to scroll through the <a href="https://pudding.cool/2018/11/dearabby/">30 Years of American Anxieties</a> article to get ideas for themes that you might want to search for using regular expressions.</p>
