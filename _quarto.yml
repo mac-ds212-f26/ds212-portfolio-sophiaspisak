@@ -89,6 +89,7 @@ book:
       chapters:
       - fun/az_music/src/spotify_cleaning.qmd
       - fun/az_music/src/spotify_viz.qmd
+      - fun/strava/src/strava_northfield.qmd
 
 
 
