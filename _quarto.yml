@@ -62,12 +62,10 @@ book:
 
     - part: "Personal Viz Journey"
       chapters:
-      - pvj/pvj-01.qmd
+      - pvj/src/pvj-02.qmd
 
     - part: "TidyTuesday"
       chapters:
-      - tt/2025-07-08.qmd
-      - tt/2025-07-15.qmd
       - tt/hw01-tt.qmd
 
     - part: "Pre-Class Learnings"
@@ -85,6 +83,7 @@ book:
       - ica/code/09-functions.qmd
       - ica/code/10-base-r.qmd
       - ica/code/11-iteration-1.qmd
+      - ica/code/12-iteration-2.qmd
 
     - part: "Extras"
       chapters:
