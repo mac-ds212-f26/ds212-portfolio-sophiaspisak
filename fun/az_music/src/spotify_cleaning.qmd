@@ -1,6 +1,8 @@
 ---
-title: "spotify_cleaning"
+title: "Cleaning Spotify Data"
 format: html
+execute:
+  eval: false
 ---
 
 ```{r}
@@ -20,7 +22,7 @@ spotify_json |>
 
 # write to csv to for future use
 # don't think we have to worry about flattening since there don't seem to be any unconverted lists
-write_csv(spotify_json, "../data/processed/spotify.csv")
+# write_csv(spotify_json, "../data/processed/spotify.csv")
 ```
 
 ```{r}
@@ -46,10 +48,9 @@ spotify <- spotify |>
 
 ```{r}
 # subset only songs during June AZ visit
-spotify_jun <- spotify |> 
+spotify_june <- spotify |> 
   filter(endTime >= ymd_hms("2026-06-12 17:57:00", tz = "America/Phoenix") 
          & endTime <= ymd_hms("2026-06-15 08:56:00", tz = "America/Phoenix"))
-
 
 # subset only songs during July AZ visit
 # times seem to be off by an hour (maybe for just some? - hard to tell because time on phone photos is sometimes inaccurate too, so nothing to compare to)
@@ -64,18 +65,28 @@ spotify_az <- spotify |>
            endTime >= ymd_hms("2026-07-17 17:27:00", tz = "America/Phoenix") & 
            endTime <= ymd_hms("2026-07-22 07:37:00", tz = "America/Phoenix"))
 
-head(spotify_jun)
+head(spotify_june)
 head(spotify_july)
 head(spotify_az)
 ```
 
+```{r}
+# save subsetted data to processed folder
+
+# spotify_az
+# write_csv(spotify_az, "../data/processed/spotify_az.csv")
+
+#spotify_jun
+# write_csv(spotify_june, "../data/processed/spotify_june.csv")
+
+#spotify_july
+# write_csv(spotify_july, "../data/processed/spotify_july.csv")
+```
 
 
-
-## Resources
+### Resources
 
 - https://datacarpentry.github.io/r-socialsci/07-json.html
 - https://github.com/rstudio/cheatsheets/blob/main/lubridate.pdf
 - https://dplyr.tidyverse.org/reference/between.html
 - https://en.wikipedia.org/wiki/Time_in_Arizona
-- "I am working with Spotify data. I want to the filter the dataset to a range of datetimes based on a variable called endTime, which is of S3: POSIXct class. I only want dates after 2026-06-12 17:57:00. Here is my code (spotify is a tibble that displays as expected): spotify |> filter(endTime >= "2026-06-12 17:57:00") The data is successfully filtered to the date of 2026-06-12, but it gives observations before 17:57:00 on that day. What am I doing wrong? Ask clarifying questions if necessary, and do not be sycophantic." 
