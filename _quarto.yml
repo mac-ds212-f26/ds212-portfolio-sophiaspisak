@@ -85,10 +85,10 @@ book:
       - ica/code/11-iteration-1.qmd
       - ica/code/12-iteration-2.qmd
 
-    - part: "Extras"
+    - part: "Additional Practice"
       chapters:
-      - extra/extra-sample1.qmd
-      - extra/extra-sample2.qmd
+      - fun/az_music/src/spotify_cleaning.qmd
+      - fun/az_music/src/spotify_viz.qmd
 
 
 
