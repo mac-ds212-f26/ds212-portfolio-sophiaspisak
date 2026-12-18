@@ -3,7 +3,7 @@ title: "Welcome"
 ---
 
 
-Welcome to my online portfolio for Intermediate Data Science (Comp/Stat 212), a course taken at [Macalester College](https://www.macalester.edu/).  Please use the side bar on the left for navigation.
+Welcome to my online portfolio for Intermediate Data Science (Comp/Stat 212), a course taken at [Macalester College](https://www.macalester.edu/).  Please use the side bar on the left to navigate examples of data cleaning visualization work completed as part of, and in addition to, this course.
 
 ```{r}
 #| output: false
